@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ledger — Personal Budget</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0E1A24;
+    --ink-deep:#0A1219;
+    --panel:#142531;
+    --panel-line:#24394A;
+    --parchment:#F3ECDD;
+    --parchment-dim:#A9B6BE;
+    --brass:#C99A4B;
+    --brass-dim:#8C7142;
+    --sage:#6FA287;
+    --rust:#C1604C;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--ink);
+    color:var(--parchment);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding:32px 20px 80px;
+  }
+  .wrap{max-width:880px;margin:0 auto;}
+
+  .topbar{
+    display:flex;justify-content:space-between;align-items:flex-start;
+    margin-bottom:24px;flex-wrap:wrap;gap:12px;
+  }
+
+  .total-banner{
+    background:var(--ink-deep);border:1px solid var(--panel-line);
+    border-radius:10px;padding:18px 24px;margin-bottom:24px;
+    display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;
+  }
+  .total-banner .lbl{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.12em;
+    text-transform:uppercase;color:var(--parchment-dim);
+  }
+  .total-banner .val{
+    font-family:'Fraunces',serif;font-weight:700;font-size:30px;
+  }
+  .correct-toggle{text-align:right;}
+  .correct-toggle a{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--parchment-dim);
+    text-decoration:underline;cursor:pointer;
+  }
+  .correct-toggle a:hover{color:var(--brass);}
+  .correct-box{margin-top:8px;display:flex;gap:6px;}
+  .correct-box input{
+    background:var(--ink);border:1px solid var(--panel-line);color:var(--parchment);
+    font-family:'IBM Plex Mono',monospace;font-size:12px;padding:7px 9px;border-radius:6px;
+    width:130px;outline:none;
+  }
+  .correct-box input:focus{border-color:var(--brass);}
+  .correct-box button{
+    background:var(--brass);border:none;color:var(--ink-deep);font-weight:600;
+    font-size:12px;padding:7px 12px;border-radius:6px;cursor:pointer;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;letter-spacing:0.18em;text-transform:uppercase;
+    color:var(--brass);margin:0 0 6px;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;font-size:30px;margin:0;color:var(--parchment);
+  }
+  .sync{
+    text-align:right;font-family:'IBM Plex Mono',monospace;
+    font-size:11px;color:var(--parchment-dim);
+  }
+  .sync button{
+    margin-top:6px;background:none;border:1px solid var(--panel-line);
+    color:var(--parchment-dim);font-family:'IBM Plex Mono',monospace;
+    font-size:11px;padding:5px 10px;border-radius:4px;cursor:pointer;
+    letter-spacing:0.05em;
+  }
+  .sync button:hover{border-color:var(--brass);color:var(--brass);}
+
+  /* ---- HERO / GAUGE ---- */
+  .hero{
+    background:var(--panel);border:1px solid var(--panel-line);
+    border-radius:10px;padding:36px 24px 28px;
+    display:flex;flex-direction:column;align-items:center;
+    margin-bottom:28px;
+  }
+  .gauge-wrap{width:420px;max-width:100%;}
+  svg{display:block;width:100%;}
+  #needle{transition:transform 0.8s cubic-bezier(.34,1.4,.64,1);transform-origin:140px 140px;}
+  .gauge-label{
+    text-align:center;margin-top:-88px;
+  }
+  .remaining-amt{
+    font-family:'Fraunces',serif;font-weight:700;font-size:48px;
+    line-height:1;color:var(--parchment);
+  }
+  .remaining-tag{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;
+    letter-spacing:0.12em;text-transform:uppercase;color:var(--parchment-dim);
+    margin-top:4px;
+  }
+  .stat-row{
+    display:flex;gap:28px;margin-top:26px;flex-wrap:wrap;justify-content:center;
+  }
+  .stat{text-align:center;}
+  .stat .val{
+    font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:600;
+  }
+  .stat .lbl{
+    font-size:11px;color:var(--parchment-dim);text-transform:uppercase;
+    letter-spacing:0.08em;margin-top:3px;
+  }
+  .stat.income .val{color:var(--sage);}
+  .stat.spent .val{color:var(--brass);}
+
+  .add-income{
+    margin-top:26px;width:100%;max-width:420px;
+    border-top:1px dashed var(--panel-line);padding-top:20px;
+  }
+  .add-income-label{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.1em;
+    text-transform:uppercase;color:var(--parchment-dim);margin-bottom:10px;text-align:center;
+  }
+  .add-income-form{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+  .add-income-form input{
+    background:var(--ink-deep);border:1px solid var(--panel-line);
+    color:var(--parchment);font-family:'IBM Plex Mono',monospace;font-size:13px;
+    padding:9px 10px;border-radius:6px;outline:none;
+  }
+  .add-income-form input:focus{border-color:var(--brass);}
+  .add-income-form input.amt{width:110px;}
+  .add-income-form input.desc{width:160px;}
+  .add-income-form button{
+    background:var(--sage);border:none;color:var(--ink-deep);
+    font-family:'Inter',sans-serif;font-weight:600;font-size:13px;
+    padding:9px 16px;border-radius:6px;cursor:pointer;
+  }
+  .add-income-form button:hover{opacity:0.88;}
+  .add-income-form button:disabled{opacity:0.5;cursor:default;}
+  .income-status{
+    text-align:center;font-size:12px;margin-top:8px;min-height:14px;
+  }
+  .income-status.ok{color:var(--sage);}
+  .income-status.err{color:var(--rust);}
+
+  /* ---- SECTIONS ---- */
+  .section{margin-bottom:30px;}
+  .section-head{
+    display:flex;justify-content:space-between;align-items:baseline;
+    border-bottom:1px solid var(--panel-line);padding-bottom:8px;margin-bottom:14px;
+  }
+  .section-head h2{
+    font-family:'Fraunces',serif;font-size:17px;font-weight:600;margin:0;
+  }
+  .section-head .count{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--parchment-dim);
+  }
+
+  /* ledger rows */
+  .row{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:10px 4px;border-bottom:1px dashed var(--panel-line);
+    font-size:14px;
+  }
+  .row:last-child{border-bottom:none;}
+  .row .merchant{color:var(--parchment);}
+  .row .date{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--parchment-dim);
+    margin-right:10px;
+  }
+  .row .amt{
+    font-family:'IBM Plex Mono',monospace;font-weight:600;color:var(--brass);
+    white-space:nowrap;
+  }
+  .row-left{display:flex;flex-direction:column;}
+
+  /* merchant bars */
+  .mbar-row{margin-bottom:12px;}
+  .mbar-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;}
+  .mbar-top .name{color:var(--parchment);}
+  .mbar-top .amt{font-family:'IBM Plex Mono',monospace;color:var(--parchment-dim);}
+  .mbar-track{height:7px;background:var(--ink-deep);border-radius:4px;overflow:hidden;}
+  .mbar-fill{height:100%;background:linear-gradient(90deg,var(--brass-dim),var(--brass));border-radius:4px;}
+
+  /* daily bars */
+  .daily-chart{
+    display:flex;align-items:flex-end;gap:3px;height:110px;
+    border-bottom:1px solid var(--panel-line);padding-bottom:4px;position:relative;
+  }
+  .day-bar{
+    flex:1;background:var(--panel-line);border-radius:2px 2px 0 0;
+    min-height:2px;position:relative;
+  }
+  .day-bar.over{background:var(--rust);}
+  .target-line{
+    position:absolute;left:0;right:0;border-top:1px dashed var(--brass);
+    opacity:0.6;
+  }
+  .daily-caption{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--parchment-dim);
+    margin-top:6px;
+  }
+
+  .empty{
+    color:var(--parchment-dim);font-size:13px;font-style:italic;padding:14px 4px;
+  }
+  .error-box{
+    background:var(--panel);border:1px solid var(--rust);border-radius:8px;
+    padding:18px;font-size:13px;color:var(--parchment);
+  }
+  .error-box strong{color:var(--rust);}
+  .footer-note{
+    text-align:center;font-family:'IBM Plex Mono',monospace;font-size:11px;
+    color:var(--parchment-dim);margin-top:36px;letter-spacing:0.04em;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div>
+      <p class="eyebrow">Personal Ledger</p>
+      <h1 id="month-title">This Month</h1>
+    </div>
+    <div class="sync">
+      <div id="sync-time">Not synced yet</div>
+      <button onclick="loadData()">Refresh now</button>
+    </div>
+  </div>
+
+  <div id="content">
+    <div class="empty">Loading your ledger…</div>
+  </div>
+
+  <div class="footer-note">Synced automatically from Bank Muscat purchase alerts via Apps Script</div>
+</div>
+
+<script>
+const CONFIG = {
+  API_URL: "https://script.google.com/macros/s/AKfycbySnE1IdxwwuHIBGLYhAjxxNAIEYXX1BPXPRpcn3A565xw4HjYi4_JKfElzu9zR4gbNaQ/exec",
+  REFRESH_MS: 60000
+};
+
+function fmt(n){
+  const v = Number(n)||0;
+  return v.toFixed(3) + " OMR";
+}
+
+function daysInCurrentMonth(){
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+}
+
+function buildGauge(remaining, income, spent){
+  // usedFraction: 0 = nothing spent, 1 = fully spent, >1 = overspent
+  const used = income > 0 ? spent / income : 0;
+  const clamped = Math.min(Math.max(used, 0), 1.25);
+  const angle = -90 + (clamped / 1.25) * 180; // -90 -> +90 sweep, allow overshoot zone
+  const over = remaining < 0;
+  const needleColor = over ? 'var(--rust)' : (used > 0.85 ? 'var(--brass)' : 'var(--sage)');
+
+  return `
+    <div class="gauge-wrap">
+      <svg viewBox="0 0 280 160">
+        <path d="M 20 140 A 120 120 0 0 1 260 140" fill="none" stroke="#24394A" stroke-width="14" stroke-linecap="round"/>
+        <path d="M 20 140 A 120 120 0 0 1 140 20" fill="none" stroke="#6FA287" stroke-width="14" stroke-linecap="butt" opacity="0.55"/>
+        <path d="M 140 20 A 120 120 0 0 1 220 56" fill="none" stroke="#C99A4B" stroke-width="14" stroke-linecap="butt" opacity="0.55"/>
+        <path d="M 220 56 A 120 120 0 0 1 260 140" fill="none" stroke="#C1604C" stroke-width="14" stroke-linecap="butt" opacity="0.55"/>
+        <line id="needle" x1="140" y1="140" x2="140" y2="38" stroke="${needleColor}" stroke-width="4" stroke-linecap="round"
+          transform="rotate(${angle} 140 140)"/>
+        <circle cx="140" cy="140" r="7" fill="${needleColor}"/>
+      </svg>
+      <div class="gauge-label">
+        <div class="remaining-amt" style="color:${over ? 'var(--rust)' : 'var(--parchment)'}">${fmt(remaining)}</div>
+        <div class="remaining-tag">${over ? 'Over budget' : 'Remaining this month'}</div>
+      </div>
+    </div>
+  `;
+}
+
+function buildTransactions(transactions){
+  if(!transactions || transactions.length === 0){
+    return `<div class="empty">No transactions logged yet this month.</div>`;
+  }
+  return transactions.slice(0,12).map(t => {
+    const d = new Date(t.date);
+    const dateStr = d.toLocaleDateString('en-GB', { day:'2-digit', month:'short' });
+    return `
+      <div class="row">
+        <div class="row-left">
+          <span class="merchant">${t.merchant || 'Unknown'}</span>
+        </div>
+        <div style="display:flex;align-items:center;">
+          <span class="date">${dateStr}</span>
+          <span class="amt">${fmt(t.amount)}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function buildMerchants(merchantTotals){
+  const entries = Object.entries(merchantTotals || {}).sort((a,b)=>b[1]-a[1]);
+  if(entries.length === 0){
+    return `<div class="empty">Nothing to break down yet.</div>`;
+  }
+  const max = entries[0][1];
+  return entries.slice(0,8).map(([name, amt]) => `
+    <div class="mbar-row">
+      <div class="mbar-top">
+        <span class="name">${name}</span>
+        <span class="amt">${fmt(amt)}</span>
+      </div>
+      <div class="mbar-track">
+        <div class="mbar-fill" style="width:${(amt/max*100).toFixed(1)}%"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function buildDaily(dailyTotals, totalIncome){
+  const days = daysInCurrentMonth();
+  const now = new Date();
+  const targetPerDay = totalIncome > 0 ? totalIncome / days : 0;
+  const values = [];
+  for(let d=1; d<=days; d++){
+    const key = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    values.push((dailyTotals && dailyTotals[key]) || 0);
+  }
+  const max = Math.max(...values, targetPerDay, 0.001);
+  const bars = values.map(v => {
+    const h = Math.max((v/max)*100, 1.5);
+    const over = v > targetPerDay && targetPerDay > 0;
+    return `<div class="day-bar ${over?'over':''}" style="height:${h}%"></div>`;
+  }).join('');
+  const targetPct = targetPerDay > 0 ? (targetPerDay/max)*100 : 0;
+  return `
+    <div class="daily-chart">
+      ${bars}
+      ${targetPerDay > 0 ? `<div class="target-line" style="bottom:${targetPct}%"></div>` : ''}
+    </div>
+    <div class="daily-caption">Dashed line = your even daily pace (${fmt(targetPerDay)}/day) · red bars = over pace that day</div>
+  `;
+}
+
+function buildTotalBanner(data){
+  const hasField = typeof data.currentBalance === 'number';
+  const balance = hasField ? data.currentBalance : null;
+  const color = balance === null ? 'var(--parchment-dim)' : (balance < 0 ? 'var(--rust)' : 'var(--sage)');
+  const display = balance === null
+    ? 'Update your Apps Script and add a Settings tab to enable this'
+    : fmt(balance);
+  return `
+    <div class="total-banner">
+      <div>
+        <div class="lbl">Total money you have</div>
+        <div class="val" style="color:${color}">${display}</div>
+      </div>
+      <div class="correct-toggle">
+        <a href="javascript:void(0)" onclick="toggleCorrect()">Correct this number</a>
+        <div id="correct-box" class="correct-box" style="display:none;">
+          <input type="number" step="0.001" id="correct-amount" placeholder="New total (OMR)" />
+          <button onclick="correctBalance()">Save</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function render(data){
+  document.getElementById('content').innerHTML = `
+    ${buildTotalBanner(data)}
+    <div class="hero">
+      ${buildGauge(data.remaining, data.totalIncome, data.totalSpent)}
+      <div class="stat-row">
+        <div class="stat income"><div class="val">${fmt(data.totalIncome)}</div><div class="lbl">Income</div></div>
+        <div class="stat spent"><div class="val">${fmt(data.totalSpent)}</div><div class="lbl">Spent</div></div>
+      </div>
+
+      <div class="add-income">
+        <div class="add-income-label">Got extra money today?</div>
+        <div class="add-income-form">
+          <input type="number" step="0.001" min="0" class="amt" id="income-amount" placeholder="Amount (OMR)" />
+          <input type="text" class="desc" id="income-desc" placeholder="e.g. Gift, Bonus" />
+          <button id="income-btn" onclick="addIncome()">Add</button>
+        </div>
+        <div class="income-status" id="income-status"></div>
+      </div>
+
+      <div class="add-income">
+        <div class="add-income-label">Spent cash (not on card)?</div>
+        <div class="add-income-form">
+          <input type="number" step="0.001" min="0" class="amt" id="expense-amount" placeholder="Amount (OMR)" />
+          <input type="text" class="desc" id="expense-desc" placeholder="e.g. Taxi, Lunch" />
+          <button id="expense-btn" onclick="addExpense()" style="background:var(--rust);color:var(--parchment);">Add</button>
+        </div>
+        <div class="income-status" id="expense-status"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>Recent entries</h2><span class="count">${(data.transactions||[]).length} this month</span></div>
+      ${buildTransactions(data.transactions)}
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>Where it went</h2></div>
+      ${buildMerchants(data.merchantTotals)}
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>Daily pace</h2></div>
+      ${buildDaily(data.dailyTotals, data.totalIncome)}
+    </div>
+  `;
+  const now = new Date();
+  document.getElementById('sync-time').textContent = "Synced " + now.toLocaleTimeString();
+  document.getElementById('month-title').textContent =
+    now.toLocaleDateString('en-GB', { month:'long', year:'numeric' });
+}
+
+function renderError(msg){
+  document.getElementById('content').innerHTML = `
+    <div class="error-box">
+      <strong>Couldn't load your data.</strong><br/>
+      ${msg}<br/><br/>
+      Check that your Apps Script Web App URL is correct and deployed with "Anyone" access, then hit Refresh.
+    </div>
+  `;
+}
+
+async function addExpense(){
+  const amountInput = document.getElementById('expense-amount');
+  const descInput = document.getElementById('expense-desc');
+  const statusEl = document.getElementById('expense-status');
+  const btn = document.getElementById('expense-btn');
+
+  const amount = parseFloat(amountInput.value);
+  const description = descInput.value.trim() || 'Cash Expense';
+
+  if(!amount || amount <= 0){
+    statusEl.textContent = "Enter a valid amount first.";
+    statusEl.className = "income-status err";
+    return;
+  }
+
+  btn.disabled = true;
+  statusEl.textContent = "Adding…";
+  statusEl.className = "income-status";
+
+  try{
+    const res = await fetch(CONFIG.API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ type: "expense", amount, description, date: new Date().toISOString() })
+    });
+    const result = await res.json();
+    if(result.success){
+      statusEl.textContent = "Logged " + fmt(amount) + " as cash spending.";
+      statusEl.className = "income-status ok";
+      amountInput.value = "";
+      descInput.value = "";
+      await loadData();
+    }else{
+      throw new Error(result.error || "Server rejected the request.");
+    }
+  }catch(err){
+    statusEl.textContent = "Couldn't add it: " + err.message;
+    statusEl.className = "income-status err";
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+function toggleCorrect(){
+  const box = document.getElementById('correct-box');
+  if(box) box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+}
+
+async function correctBalance(){
+  const input = document.getElementById('correct-amount');
+  const amount = parseFloat(input.value);
+  if(isNaN(amount)){
+    alert("Enter a valid number first.");
+    return;
+  }
+  try{
+    const res = await fetch(CONFIG.API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ type: "setBalance", amount })
+    });
+    const result = await res.json();
+    if(result.success){
+      input.value = "";
+      await loadData();
+    }else{
+      alert("Couldn't update: " + (result.error || "unknown error"));
+    }
+  }catch(err){
+    alert("Network error: " + err.message);
+  }
+}
+
+async function addIncome(){
+  const amountInput = document.getElementById('income-amount');
+  const descInput = document.getElementById('income-desc');
+  const statusEl = document.getElementById('income-status');
+  const btn = document.getElementById('income-btn');
+
+  const amount = parseFloat(amountInput.value);
+  const description = descInput.value.trim() || 'Additional Income';
+
+  if(!amount || amount <= 0){
+    statusEl.textContent = "Enter a valid amount first.";
+    statusEl.className = "income-status err";
+    return;
+  }
+
+  btn.disabled = true;
+  statusEl.textContent = "Adding…";
+  statusEl.className = "income-status";
+
+  try{
+    const res = await fetch(CONFIG.API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" }, // avoids CORS preflight
+      body: JSON.stringify({
+        amount: amount,
+        description: description,
+        date: new Date().toISOString()
+      })
+    });
+    const result = await res.json();
+    if(result.success){
+      statusEl.textContent = "Added " + fmt(amount) + " to this month's income.";
+      statusEl.className = "income-status ok";
+      amountInput.value = "";
+      descInput.value = "";
+      await loadData();
+    }else{
+      throw new Error(result.error || "Server rejected the request.");
+    }
+  }catch(err){
+    statusEl.textContent = "Couldn't add it: " + err.message;
+    statusEl.className = "income-status err";
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+async function loadData(){
+  try{
+    const res = await fetch(CONFIG.API_URL, { cache: "no-store" });
+    if(!res.ok) throw new Error("Server responded with " + res.status);
+    const data = await res.json();
+    render(data);
+  }catch(err){
+    renderError(err.message || "Network or CORS error.");
+  }
+}
+
+loadData();
+setInterval(loadData, CONFIG.REFRESH_MS);
+</script>
+</body>
+</html>
